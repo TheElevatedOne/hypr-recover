@@ -1,0 +1,24 @@
+[package]
+name = "hypr-recover"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/TheElevatedOne/hypr-recover"
+description = "Bring Hyprland back from safe mode after a crash, and start crashed apps again"
+publish = false
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4.6", features = ["derive", "wrap_help"] }
+clap_complete = "4.6"
+dirs = "6"
+rustix = { version = "1.1", features = ["event", "process"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

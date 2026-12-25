@@ -1,0 +1,147 @@
+#compdef hypr-recover
+
+autoload -U is-at-least
+
+_hypr-recover() {
+    typeset -A opt_args
+    typeset -a _arguments_options
+    local ret=1
+
+    if is-at-least 5.2; then
+        _arguments_options=(-s -S -C)
+    else
+        _arguments_options=(-s -C)
+    fi
+
+    local context curcontext="$curcontext" state line
+    _arguments "${_arguments_options[@]}" : \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'-V[Print version]' \
+'--version[Print version]' \
+":: :_hypr-recover_commands" \
+"*::: :->hypr-recover" \
+&& ret=0
+    case $state in
+    (hypr-recover)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:hypr-recover-command-$line[1]:"
+        case $line[1] in
+            (daemon)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(status)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(completions)
+_arguments "${_arguments_options[@]}" : \
+'-h[Print help]' \
+'--help[Print help]' \
+':shell:(bash elvish fish powershell zsh)' \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+":: :_hypr-recover__subcmd__help_commands" \
+"*::: :->help" \
+&& ret=0
+
+    case $state in
+    (help)
+        words=($line[1] "${words[@]}")
+        (( CURRENT += 1 ))
+        curcontext="${curcontext%:*:*}:hypr-recover-help-command-$line[1]:"
+        case $line[1] in
+            (daemon)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(status)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(completions)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(help)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+        esac
+    ;;
+esac
+;;
+        esac
+    ;;
+esac
+}
+
+(( $+functions[_hypr-recover_commands] )) ||
+_hypr-recover_commands() {
+    local commands; commands=(
+'daemon:Watch Hyprland and recover it and the apps on it; this is what the service runs' \
+'status:Show how Hyprland runs, the failures in a row and the apps that would be started again' \
+'completions:Print a shell completion script' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'hypr-recover commands' commands "$@"
+}
+(( $+functions[_hypr-recover__subcmd__completions_commands] )) ||
+_hypr-recover__subcmd__completions_commands() {
+    local commands; commands=()
+    _describe -t commands 'hypr-recover completions commands' commands "$@"
+}
+(( $+functions[_hypr-recover__subcmd__daemon_commands] )) ||
+_hypr-recover__subcmd__daemon_commands() {
+    local commands; commands=()
+    _describe -t commands 'hypr-recover daemon commands' commands "$@"
+}
+(( $+functions[_hypr-recover__subcmd__help_commands] )) ||
+_hypr-recover__subcmd__help_commands() {
+    local commands; commands=(
+'daemon:Watch Hyprland and recover it and the apps on it; this is what the service runs' \
+'status:Show how Hyprland runs, the failures in a row and the apps that would be started again' \
+'completions:Print a shell completion script' \
+'help:Print this message or the help of the given subcommand(s)' \
+    )
+    _describe -t commands 'hypr-recover help commands' commands "$@"
+}
+(( $+functions[_hypr-recover__subcmd__help__subcmd__completions_commands] )) ||
+_hypr-recover__subcmd__help__subcmd__completions_commands() {
+    local commands; commands=()
+    _describe -t commands 'hypr-recover help completions commands' commands "$@"
+}
+(( $+functions[_hypr-recover__subcmd__help__subcmd__daemon_commands] )) ||
+_hypr-recover__subcmd__help__subcmd__daemon_commands() {
+    local commands; commands=()
+    _describe -t commands 'hypr-recover help daemon commands' commands "$@"
+}
+(( $+functions[_hypr-recover__subcmd__help__subcmd__help_commands] )) ||
+_hypr-recover__subcmd__help__subcmd__help_commands() {
+    local commands; commands=()
+    _describe -t commands 'hypr-recover help help commands' commands "$@"
+}
+(( $+functions[_hypr-recover__subcmd__help__subcmd__status_commands] )) ||
+_hypr-recover__subcmd__help__subcmd__status_commands() {
+    local commands; commands=()
+    _describe -t commands 'hypr-recover help status commands' commands "$@"
+}
+(( $+functions[_hypr-recover__subcmd__status_commands] )) ||
+_hypr-recover__subcmd__status_commands() {
+    local commands; commands=()
+    _describe -t commands 'hypr-recover status commands' commands "$@"
+}
+
+if [ "$funcstack[1]" = "_hypr-recover" ]; then
+    _hypr-recover "$@"
+else
+    compdef _hypr-recover hypr-recover
+fi

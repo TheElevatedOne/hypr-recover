@@ -1,0 +1,14 @@
+# hypr-recover: copy to ~/.config/hypr-recover/config.toml, then `systemctl --user restart hypr-recover`.
+# These are the defaults, every line can be left out.
+
+# Failures in a row before giving up, for Hyprland and for each app.
+attempts = 5
+
+# Seconds Hyprland or an app has to stay up to count as recovered.
+stable_secs = 300
+
+# Start apps again that went down with Hyprland or crashed on their own.
+restart_apps = true
+
+# Apps to leave alone, by the names `hypr-recover status` shows, for example ["steam", "kitty"].
+exclude = []

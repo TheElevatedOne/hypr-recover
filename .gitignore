@@ -1,0 +1,8 @@
+/target/
+/dist/
+# makepkg output
+/aur/*/src/
+/aur/*/pkg/
+/aur/*/hypr-recover/
+/aur/*/*.tar.*
+/aur/*/*.log

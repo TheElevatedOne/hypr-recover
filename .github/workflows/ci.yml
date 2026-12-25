@@ -1,0 +1,81 @@
+# Lints and tests every push and pull request; build.yml runs it before a release as well.
+# The end-to-end test is not part of it: tests/nested.sh crashes a real Hyprland, which needs a graphics card that the
+# runners do not have. Run `make test-nested` before a release.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # The oldest Rust that Cargo.toml allows. It stays the same, so new lints cannot break this later.
+      - name: Install Rust
+        run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)
+          rustup toolchain install "$version" --profile minimal --component clippy,rustfmt --no-self-update
+          rustup default "$version"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-lint-${{ hashFiles('Cargo.toml', 'Cargo.lock') }}
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Shell scripts
+        run: shellcheck -S warning tests/nested.sh packaging/make-release-tarball.sh
+
+  test:
+    name: Test (Arch Linux)
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - name: Install dependencies
+        run: pacman -Syu --noconfirm --needed git lua rust
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-test-${{ hashFiles('Cargo.lock') }}
+
+      - name: Unit tests
+        run: make test
+
+      - name: Lua syntax
+        run: luac -p src/probe.lua data/autostart.lua
+
+      - name: Completions are up to date
+        run: |
+          cargo build --locked
+          target/debug/hypr-recover completions bash | diff - completions/hypr-recover.bash
+          target/debug/hypr-recover completions zsh | diff - completions/_hypr-recover
+          target/debug/hypr-recover completions fish | diff - completions/hypr-recover.fish
+
+      - name: Without Hyprland
+        run: |
+          target/debug/hypr-recover status | grep -x 'Hyprland  not running'
+          ! target/debug/hypr-recover

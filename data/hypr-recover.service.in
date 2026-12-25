@@ -1,0 +1,15 @@
+[Unit]
+Description=Bring Hyprland back from safe mode after a crash
+Documentation=https://github.com/TheElevatedOne/hypr-recover
+PartOf=graphical-session.target
+After=graphical-session.target
+
+# No sandboxing: with a user namespace of its own the service could not answer the Safe Mode dialog through /proc.
+[Service]
+ExecStart=@BINDIR@/hypr-recover daemon
+Restart=on-failure
+RestartSec=2
+Slice=session.slice
+
+[Install]
+WantedBy=graphical-session.target
