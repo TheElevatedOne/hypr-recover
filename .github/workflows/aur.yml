@@ -1,0 +1,56 @@
+# Builds the AUR packages in aur/ with makepkg to catch PKGBUILD mistakes. Publishing to the AUR
+# happens elsewhere (TheElevatedOne/AUR-PKGBUILDs).
+name: AUR packages
+
+on:
+  push:
+    branches: [main]
+    paths: ["aur/**", "Makefile", ".github/workflows/aur.yml"]
+  pull_request:
+    paths: ["aur/**", "Makefile"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [hypr-recover-bin, hypr-recover-git]
+    steps:
+      - name: Install tools
+        run: pacman -Syu --noconfirm --needed git namcap
+
+      - uses: actions/checkout@v4
+
+      - name: makepkg
+        run: |
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          cp -r "aur/${{ matrix.package }}" /home/builder/pkg
+          chown -R builder /home/builder/pkg
+          cd /home/builder/pkg
+          sudo -u builder makepkg --printsrcinfo | diff .SRCINFO -
+          # The -git package: build the pushed commit, not the default branch.
+          sed -i "s|git+\$url.git|git+$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git#commit=$GITHUB_SHA|" PKGBUILD
+          sudo -u builder makepkg -s --noconfirm
+
+      - name: Installs to /usr only
+        run: |
+          cd /home/builder/pkg
+          pacman -Qlpq *.pkg.tar.zst | tee files
+          ! grep -v '^/usr/' files
+          grep -x /usr/bin/hypr-recover files
+          pacman -U --noconfirm *.pkg.tar.zst
+          hypr-recover --version
+          grep -x 'ExecStart=/usr/bin/hypr-recover daemon' /usr/lib/systemd/user/hypr-recover.service
+
+      - name: namcap
+        run: |
+          cd /home/builder/pkg
+          namcap PKGBUILD *.pkg.tar.zst || true
